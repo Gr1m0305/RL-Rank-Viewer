@@ -126,6 +126,13 @@
                                 <TextBlock Text="{Binding FavouritesHint}" Style="{StaticResource HintLabel}" />
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource HintButton}" Click="OnHistoryHintClick" AutomationProperties.Name="{Binding HistoryHint}">
+                            <StackPanel Orientation="Horizontal">
+                                <ItemsControl ItemsSource="{Binding HistoryKeys}" ItemTemplate="{StaticResource KeyCapTemplate}"
+                                              ItemsPanel="{StaticResource HorizontalPanel}" Focusable="False" />
+                                <TextBlock Text="{Binding HistoryHint}" Style="{StaticResource HintLabel}" />
+                            </StackPanel>
+                        </Button>
                         <Button Style="{StaticResource HintButton}" Click="OnToggleHintClick" AutomationProperties.Name="{Binding ToggleHint}">
                             <StackPanel Orientation="Horizontal">
                                 <ItemsControl ItemsSource="{Binding ToggleKeys}" ItemTemplate="{StaticResource KeyCapTemplate}"
@@ -167,7 +174,7 @@
                     </Border>
                     <Path Data="{StaticResource StarGeometry}" Fill="{StaticResource FavouriteGold}" Width="14" Height="14"
                           Stretch="Uniform" Margin="10,0,-3,0" VerticalAlignment="Center"
-                          Visibility="{Binding IsFavourites, Converter={StaticResource BoolToVisibility}}" />
+                          Visibility="{Binding ListsFavourites, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
                                Margin="10,0,0,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Subtitle}" FontSize="12.5" Foreground="{StaticResource TextSecondary}"
@@ -199,6 +206,7 @@
                                 AutomationProperties.Name="10 per page" />
                     </StackPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource PageButton}" Content="+ Paste link" Click="OnPasteLinkClick" Margin="16,0,0,0"
+                            Visibility="{Binding ListsFavourites, Converter={StaticResource BoolToVisibility}}"
                             ToolTip="Copy a player's tracker.gg profile link, then click here to add them" AutomationProperties.Name="Paste link" />
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0"
                                 Visibility="{Binding HasFavourites, Converter={StaticResource BoolToVisibility}}">

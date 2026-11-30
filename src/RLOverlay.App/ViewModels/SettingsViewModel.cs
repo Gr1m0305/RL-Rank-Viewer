@@ -91,7 +91,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private static readonly string[] LiveProperties =
     [
-        nameof(OffsetX), nameof(OffsetY), nameof(ScalePercent), nameof(ToggleHotkey), nameof(CycleHotkey), nameof(FavouritesHotkey),
+        nameof(OffsetX), nameof(OffsetY), nameof(ScalePercent), nameof(ToggleHotkey), nameof(CycleHotkey), nameof(FavouritesHotkey), nameof(HistoryHotkey),
         nameof(DefaultPlaylist), nameof(SelectedScreen), nameof(KeepOpenAtKickoff), nameof(FavouritesPerPage),
     ];
 
@@ -133,6 +133,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _toggleHotkey = Display(_original.ToggleHotkey, "Ctrl+R");
         _cycleHotkey = Display(_original.CycleHotkey, "Ctrl+G");
         _favouritesHotkey = Display(_original.FavouritesHotkey, "Ctrl+F");
+        _historyHotkey = Display(_original.HistoryHotkey, "Ctrl+H");
         _favouritesPerPage = FavouritePages.NormalizeSize(_original.FavouritesPerPage);
         _offsetX = _original.OffsetX;
         _offsetY = _original.OffsetY;
@@ -201,16 +202,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(FavouritesHint))]
     private string _favouritesHotkey;
 
-    /// <summary>Favourites screen: players per page.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavouritesHint))]
+    private string _historyHotkey;
+
+    /// <summary>Favourites and history screens: players per page.</summary>
     [ObservableProperty]
     private int _favouritesPerPage;
 
     /// <summary>The page sizes on offer.</summary>
     public IReadOnlyList<int> PerPageChoices => FavouritePages.Sizes;
 
-    /// <summary>Under the FAVOURITES card, with the shortcut as edited.</summary>
+    /// <summary>Under "Players per page", with the shortcuts as edited.</summary>
     public string FavouritesHint =>
-        $"{FavouritesHotkey} shows everyone you saved with the star next to their name in the lobby.";
+        $"{FavouritesHotkey} shows everyone you saved with the star next to their name in the lobby, {HistoryHotkey} the last {HistoryService.MaxPlayers} players from your lobbies.";
 
     /// <summary>A tracker.gg profile link being pasted in to add that player.</summary>
     [ObservableProperty]
@@ -246,7 +251,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         FavouriteLinkMessage = message;
     }
 
-    /// <summary>"toggle" / "cycle" / "favourites" while that shortcut is being recorded, else null.</summary>
+    /// <summary>"toggle" / "cycle" / "favourites" / "history" while that shortcut is being recorded, else null.</summary>
     [ObservableProperty]
     private string? _recording;
 
@@ -329,6 +334,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             case "favourites":
                 FavouritesHotkey = gesture.ToString();
                 break;
+            case "history":
+                HistoryHotkey = gesture.ToString();
+                break;
             default:
                 CycleHotkey = gesture.ToString();
                 break;
@@ -371,6 +379,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         s.ToggleHotkey = ToggleHotkey;
         s.CycleHotkey = CycleHotkey;
         s.FavouritesHotkey = FavouritesHotkey;
+        s.HistoryHotkey = HistoryHotkey;
         s.FavouritesPerPage = FavouritesPerPage;
         s.OffsetX = Math.Round(OffsetX);
         s.OffsetY = Math.Round(OffsetY);
@@ -386,12 +395,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string? Validate()
     {
         if (!HotkeyGesture.TryParse(ToggleHotkey, out var toggle) || !HotkeyGesture.TryParse(CycleHotkey, out var cycle)
-            || !HotkeyGesture.TryParse(FavouritesHotkey, out var favourites))
+            || !HotkeyGesture.TryParse(FavouritesHotkey, out var favourites) || !HotkeyGesture.TryParse(HistoryHotkey, out var history))
         {
             return "Each shortcut needs Ctrl, Alt, Shift or Win plus a key.";
         }
 
-        if (toggle == cycle || toggle == favourites || cycle == favourites)
+        if (new[] { toggle, cycle, favourites, history }.Distinct().Count() < 4)
         {
             return "The shortcuts must all be different.";
         }

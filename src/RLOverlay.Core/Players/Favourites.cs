@@ -85,6 +85,22 @@ public sealed class FavouriteList
     }
 
     /// <summary>
+    /// The history: the player goes to the top under the name they have now (a repeat isn't listed twice), and beyond
+    /// <paramref name="max"/> the oldest go. False if they have no tracker.gg profile.
+    /// </summary>
+    public bool MoveToTop(PlatformId id, DateTime nowUtc, int max)
+    {
+        Remove(id);
+        if (!Add(id, nowUtc))
+        {
+            return false;
+        }
+
+        _players.RemoveRange(Math.Min(max, _players.Count), Math.Max(0, _players.Count - max));
+        return true;
+    }
+
+    /// <summary>
     /// A player's tracker.gg profile link, pasted by the user: saved at the top of the list. A Steam link carries the
     /// account id, so the player is saved as if starred in the lobby (as "Steam player 1234", the id's last digits,
     /// until they turn up in one);
@@ -207,8 +223,9 @@ public static class FavouritePages
 }
 
 /// <summary>
-/// Loads and saves the favourites as JSON (<c>favourites.json</c> next to the settings). They live in their own file
-/// because the star changes them at any time, while the settings window edits a copy of the settings until Save.
+/// Loads and saves the favourites as JSON (<c>favourites.json</c> next to the settings), and the history
+/// (<c>history.json</c>). They live in their own files because they change at any time, while the settings window edits
+/// a copy of the settings until Save.
 /// An unreadable file is kept as a copy and the list starts empty.
 /// </summary>
 public sealed class FavouritesStore
@@ -240,7 +257,7 @@ public sealed class FavouritesStore
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             var backup = FilePath + $".corrupt-{DateTime.Now:yyyyMMdd-HHmmss}";
-            _logger.LogWarning("Favourites file unreadable ({Error}); starting with none and keeping a copy at {Backup}", ex.Message, backup);
+            _logger.LogWarning("Saved players unreadable ({Error}); starting with none and keeping a copy at {Backup}", ex.Message, backup);
             try
             {
                 File.Copy(FilePath, backup, overwrite: true);

@@ -9,8 +9,8 @@ the panel and drag a corner to resize it. The panel fades out at kickoff (or sta
 name opens that player's full tracker.gg profile. After the match the whole lobby stays available (`Ctrl+R`) so you can look up who you just
 played, through freeplay and the menus, until you load into a new game with other players or close the game.
 Players who quit early stay on the board too, marked *left the match*. Click the star next to a name to save that
-player as a favourite; `Ctrl+F` shows everyone you saved, a page at a time. The app waits quietly in the tray,
-switches on by itself when Rocket League starts and keeps itself up to date from GitHub. No account or API key is
+player as a favourite; `Ctrl+F` shows everyone you saved, a page at a time, and `Ctrl+H` the last 30 players from
+your lobbies. The app waits quietly in the tray, switches on by itself when Rocket League starts and keeps itself up to date from GitHub. No account or API key is
 needed.
 
 ![The lobby screen (preview with made-up players)](docs/screenshots/01_screen_layout.png)
@@ -23,6 +23,7 @@ tracker.gg page. The repository holds no screenshots of tracker.gg pages because
 | `Ctrl+R` | Show / hide the lobby (works during the match too, where the next kickoff hides it again unless it is kept open, and after the match) |
 | `Ctrl+G` | Next playlist: 1v1, 2v2, 3v3, Hoops, Rumble, Dropshot, Snow Day, Heatseeker, Tournaments, Casual. Every row moves at once, without reloading |
 | `Ctrl+F` | Open / close your favourites (see [Favourites](#favourites)) |
+| `Ctrl+H` | Open / close the history: the last 30 players from your lobbies (see [History](#history)) |
 | Click a name | Opens that player's tracker.gg profile in your browser |
 | Click the star by a name | Saves that player as a favourite (gold star); click again to remove them. A tracker.gg profile link adds someone too (see [Favourites](#favourites)) |
 | Drag the header | Moves the panel anywhere on its screen (the dotted grip on the right shows where to grab) |
@@ -66,9 +67,9 @@ or sent anywhere else.
   is nothing to reload).
 * A player's page is used for 5 minutes after it loaded. When they show up again in that time (the next match, a
   replay, a lobby you left and came back to), their row is there at once, without loading the page again. Pages older
-  than that load again, and so do the pages of everyone in a match that was played to the end, since their ratings
-  may have moved (not after private matches or offline games). Up to six pages of players who have gone are kept
-  for those 5 minutes, paused so they cost no CPU.
+  than that load again, and so do the pages of everyone in a match that was played to the end or left after kickoff,
+  since their ratings may have moved (not after private matches or offline games). Up to six pages of players who have gone are kept
+  for those 5 minutes, paused.
 * Each name has its platform's mark in front of it: Steam, Epic Games, PlayStation, Xbox or Nintendo Switch. Bots
   say *BOT*.
 * *No Hoops rating on tracker.gg* (for example): that player has no row for that playlist. *Not found on
@@ -188,14 +189,14 @@ since tracker.gg has no profile for them.
 
 `Ctrl+F` (or clicking *Favourites* in the header) opens the favourites screen in place of the lobby: every saved
 player's tracker.gg row for the selected playlist, newest first, **5 per page**. Use **‹ ›** at the bottom to turn the
-pages and **5 / 10** to show more at once; the choice is kept, and is also in Settings → *Favourites*. `Ctrl+G`
+pages and **5 / 10** to show more at once; the choice is kept, and is also in Settings → *Favourites and history*. `Ctrl+G`
 switches the playlist here too, a star clicked off stays on the page until you turn it (so a slip can be undone), and
 clicking a name opens the full profile. `Ctrl+F` again closes it and the lobby comes back; `Ctrl+R` goes straight to
 the lobby. The favourites also close at kickoff and when a new lobby loads.
 
 **Add someone from tracker.gg:** open their Rocket League profile on tracker.gg, copy the address (for example
 `https://rocketleague.tracker.network/rocket-league/profile/epic/Name/overview`) and either click **+ Paste link** on
-the favourites screen or paste it into Settings → *Favourites* → *Add a player from tracker.gg*. Any page of the
+the favourites screen or paste it into Settings → *Favourites and history* → *Add a player from tracker.gg*. Any page of the
 profile works. A Steam link holds the player's account id, so they are saved just as if you had starred them (their
 name shows once they are in one of your lobbies). Epic, PlayStation, Xbox and Switch links hold the name instead, so
 those players are kept by name until they turn up in a lobby, where their star is already gold and the app learns their
@@ -205,6 +206,19 @@ A saved player who turns up under a new name keeps the new one, so their row kee
 platform but Steam by name).
 
 ![The favourites screen (made-up players)](docs/screenshots/12_favourites.png)
+
+## History
+
+The app keeps the last 30 players shown in your lobbies (you included), newest first. Someone you meet again isn't
+listed twice: they move back to the top, under the name they have now. Bots and split-screen guests aren't kept.
+
+`Ctrl+H` (or clicking *History* in the header) opens the list in place of the lobby. It works like the favourites
+screen: **‹ ›** turn the pages, **5 / 10** sets how many show at once (one choice for both screens), `Ctrl+G` switches
+the playlist, clicking a star saves the player and clicking a name opens the full profile. Only the page you are
+looking at loads, at most three players' tracker.gg pages at a time. `Ctrl+H` again closes it, `Ctrl+F` switches to the
+favourites and `Ctrl+R` to the lobby. The list stays on your PC (`history.json`, see [Files](#files)).
+
+![The history screen (made-up players)](docs/screenshots/13_history.png)
 
 **Standby:** while Rocket League is closed the app does nothing but wait (tray tooltip: *standby*). When the game
 starts it switches on and shows a short notice (turn that off in Settings → *General*); when the game closes it goes
@@ -217,8 +231,8 @@ double-click opens Settings. Starting the exe again while it runs also opens Set
 
 The settings window covers the game connection (Stats API status per ini file, *Enable Stats API…*, the port), the
 **stats next to each rank** (Wins, Streak, Peak MMR, All-time peak, Goals, Shots, Assists, Saves, MVPs), which
-playlists `Ctrl+G` cycles through and the default, the three shortcuts (click a field and press the new combination),
-favourites per page,
+playlists `Ctrl+G` cycles through and the default, the four shortcuts (click a field and press the new combination),
+players per page for the favourites and the history,
 size (75 % to 150 %, with *Reset to top right* to put the panel back in its corner), *Start with Windows* and
 *Update automatically*.
 **Preview** shows the lobby screen with made-up players while you adjust it, and you can drag it around and resize
@@ -286,6 +300,7 @@ dotnet build RLOverlay.sln
 |---|---|
 | `%LOCALAPPDATA%\RLOverlay\settings.json` | settings |
 | `%LOCALAPPDATA%\RLOverlay\favourites.json` | your favourites (platform, account id, last name seen, when added; `@Name` instead of the account id for a player added from a link until they turn up in a lobby) |
+| `%LOCALAPPDATA%\RLOverlay\history.json` | the last 30 players from your lobbies, in the same format |
 | `%LOCALAPPDATA%\RLOverlay\logs\` | daily logs, 7 kept |
 | `%LOCALAPPDATA%\RLOverlay\webview\` | the built-in browser's data (tracker.gg cookies and cache) |
 | `%LOCALAPPDATA%\RLOverlay\updates\` | a downloaded update's setup file, until it is installed |

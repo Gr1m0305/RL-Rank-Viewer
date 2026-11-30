@@ -262,8 +262,12 @@ public partial class App : Application
             AllowSamples = _args.Demo,
         };
         _favourites = favourites;
+        // The last players shown in the lobby (Ctrl+H, kept in history.json).
+        var history = new HistoryService(
+            new FavouritesStore(AppPaths.HistoryFile, LoggerFactory.CreateLogger<FavouritesStore>()),
+            LoggerFactory.CreateLogger<HistoryService>());
         _panel = new PanelViewModel();
-        _favouritesPanel = new PanelViewModel { IsFavourites = true, FavouriteSource = () => favourites.Players };
+        _favouritesPanel = new PanelViewModel { IsFavourites = true, FavouriteSource = () => favourites.Players, HistorySource = () => history.Players };
         _favouritesPanel.PerPageChosen += OnFavouritesPerPageChosen;
 
         _tracker = new GameWindowTracker(LoggerFactory.CreateLogger<GameWindowTracker>());
@@ -288,6 +292,7 @@ public partial class App : Application
             SampleLobby = _args.Demo,
         };
         _coordinator.PlayerSeen += favourites.Seen;
+        _coordinator.PlayerJoined += history.Add;
         _panel.IsSample = _args.Demo;
 
         _hotkeys = new HotkeyManager(_window.Source!, LoggerFactory.CreateLogger<HotkeyManager>());
@@ -313,6 +318,9 @@ public partial class App : Application
                 break;
             case OverlayHotkey.Favourites:
                 _coordinator?.ToggleFavourites();
+                break;
+            case OverlayHotkey.History:
+                _coordinator?.ToggleHistory();
                 break;
         }
     }
@@ -377,7 +385,8 @@ public partial class App : Application
         HotkeyGesture.TryParse(_settings.ToggleHotkey, out var toggle);
         HotkeyGesture.TryParse(_settings.CycleHotkey, out var cycle);
         HotkeyGesture.TryParse(_settings.FavouritesHotkey, out var favourites);
-        _hotkeys!.SetBindings(toggle, cycle, favourites);
+        HotkeyGesture.TryParse(_settings.HistoryHotkey, out var history);
+        _hotkeys!.SetBindings(toggle, cycle, favourites, history);
     }
 
     /// <summary>

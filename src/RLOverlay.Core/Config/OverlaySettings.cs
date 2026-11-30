@@ -47,7 +47,10 @@ public sealed class OverlaySettings
     /// <summary>Opens and closes the favourites screen. Missing in older files, so no new schema version.</summary>
     public string FavouritesHotkey { get; set; } = "Ctrl+F";
 
-    /// <summary>Players on each page of the favourites screen: 5 (the default) or 10.</summary>
+    /// <summary>Opens and closes the history screen. Missing in older files, like the one above.</summary>
+    public string HistoryHotkey { get; set; } = "Ctrl+H";
+
+    /// <summary>Players on each page of the favourites and history screens: 5 (the default) or 10.</summary>
     public int FavouritesPerPage { get; set; } = FavouritePages.DefaultSize;
 
     // Position (DIPs from the top-right corner, see PanelPlacement; set by dragging the screen) and size
@@ -113,6 +116,11 @@ public sealed class OverlaySettings
         if (!HotkeyGesture.TryParse(FavouritesHotkey, out _))
         {
             FavouritesHotkey = "Ctrl+F";
+        }
+
+        if (!HotkeyGesture.TryParse(HistoryHotkey, out _))
+        {
+            HistoryHotkey = "Ctrl+H";
         }
 
         FavouritesPerPage = FavouritePages.NormalizeSize(FavouritesPerPage);

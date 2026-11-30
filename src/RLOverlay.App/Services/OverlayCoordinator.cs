@@ -76,7 +76,10 @@ internal sealed class OverlayCoordinator : IDisposable
     /// <summary>A player joined the real lobby or changed (so a favourite's saved name can follow a new one).</summary>
     public event Action<LobbyPlayer>? PlayerSeen;
 
-    /// <summary>True while the favourites screen is open.</summary>
+    /// <summary>A player joined the real lobby (for the history).</summary>
+    public event Action<LobbyPlayer>? PlayerJoined;
+
+    /// <summary>True while the favourites screen (or the history on it) is open.</summary>
     public bool FavouritesOpen => _window.FavouritesOn;
 
     public void Handle(StatsMessage message) => ApplyEffects(_lobby.Apply(message));
@@ -108,26 +111,31 @@ internal sealed class OverlayCoordinator : IDisposable
     }
 
     /// <summary>Ctrl+F: opens the favourites screen on its first page, or closes it.</summary>
-    public void ToggleFavourites()
+    public void ToggleFavourites() => ToggleSaved(history: false);
+
+    /// <summary>Ctrl+H: the same screen with the last players shown in the lobby.</summary>
+    public void ToggleHistory() => ToggleSaved(history: true);
+
+    private void ToggleSaved(bool history)
     {
-        if (_window.FavouritesOn)
+        if (_window.FavouritesOn && _favourites.IsHistory == history)
         {
             CloseFavourites("shortcut");
         }
         else
         {
-            OpenFavourites();
+            OpenFavourites(history);
         }
     }
 
-    private void OpenFavourites()
+    private void OpenFavourites(bool history)
     {
         _favouritesTimer.Stop();
         _favourites.Playlist = _vm.Playlist;
         _favourites.IsSample = SampleLobby;
-        _favourites.ShowFavourites();
+        _favourites.ShowFavourites(history);
         _window.SetFavouritesVisible(true);
-        _logger.LogInformation("Favourites opened ({Count} saved, {PerPage} per page)", _favourites.FavouriteCount, _favourites.PerPage);
+        _logger.LogInformation("{Screen} opened ({Count} saved, {PerPage} per page)", _favourites.Title, _favourites.FavouriteCount, _favourites.PerPage);
     }
 
     /// <summary>
@@ -144,7 +152,7 @@ internal sealed class OverlayCoordinator : IDisposable
         _window.SetFavouritesVisible(false);
         _favouritesTimer.Stop();
         _favouritesTimer.Start();
-        _logger.LogInformation("Favourites closed ({Reason})", reason);
+        _logger.LogInformation("{Screen} closed ({Reason})", _favourites.Title, reason);
     }
 
     private void ClearFavouritesWhenHidden()
@@ -289,6 +297,11 @@ internal sealed class OverlayCoordinator : IDisposable
                 case PlayerAddedEffect added:
                     _vm.AddOrUpdate(added.Player);
                     Seen(added.Player);
+                    if (!_vm.IsSample)
+                    {
+                        PlayerJoined?.Invoke(added.Player);
+                    }
+
                     NoteUnknownPlatform(added.Player);
                     break;
 

@@ -18,7 +18,8 @@ namespace RLOverlay.App.Views;
 /// The overlay screen: every player in the lobby, by team, with their row from tracker.gg for the selected playlist
 /// (Ctrl+G switches it) and the stats picked in the settings next to it. Each row is the player's real tracker.gg page,
 /// loaded in an embedded browser when they join and cropped; the app never reads the numbers. The favourites screen
-/// (Ctrl+F) is a second one of these, showing a page of saved players instead (see <see cref="PanelViewModel.IsFavourites"/>).
+/// (Ctrl+F; Ctrl+H for the history) is a second one of these, showing a page of saved players instead (see
+/// <see cref="PanelViewModel.IsFavourites"/>).
 /// </summary>
 public partial class TrackerPanelView : UserControl, IRevealable, IDisposable
 {
@@ -50,6 +51,7 @@ public partial class TrackerPanelView : UserControl, IRevealable, IDisposable
     private readonly TeamBlock _orange;
     private readonly TeamBlock _other;
     private readonly TeamBlock _favourites;
+    private readonly TeamBlock _history;
     private readonly Action<string> _openProfile;
     private readonly ILogger _logger;
     private readonly IFavouriteMarks? _marks;
@@ -68,6 +70,7 @@ public partial class TrackerPanelView : UserControl, IRevealable, IDisposable
         _orange = new TeamBlock(this, "ORANGE", "AccentOrange");
         _other = new TeamBlock(this, "JOINING", "TextMuted");
         _favourites = new TeamBlock(this, "FAVOURITES", "FavouriteGold");
+        _history = new TeamBlock(this, "HISTORY", "TextSecondary");
         _keptTimer.Tick += (_, _) => DropOldPages();
         if (marks is not null)
         {
@@ -248,6 +251,8 @@ public partial class TrackerPanelView : UserControl, IRevealable, IDisposable
     private void OnCycleHintClick(object sender, RoutedEventArgs e) => HintClicked?.Invoke(OverlayHotkey.CyclePlaylist);
 
     private void OnFavouritesHintClick(object sender, RoutedEventArgs e) => HintClicked?.Invoke(OverlayHotkey.Favourites);
+
+    private void OnHistoryHintClick(object sender, RoutedEventArgs e) => HintClicked?.Invoke(OverlayHotkey.History);
 
     private void OnToggleHintClick(object sender, RoutedEventArgs e) => HintClicked?.Invoke(OverlayHotkey.TogglePanel);
 
@@ -461,7 +466,8 @@ public partial class TrackerPanelView : UserControl, IRevealable, IDisposable
         Group(_blue, blue, phaseKnown ? TeamCount(blueIn, blue.Count - blueIn, teamSize) : "");
         Group(_orange, orange, phaseKnown ? TeamCount(orangeIn, orange.Count - orangeIn, teamSize) : "");
         Group(_other, other, "");
-        Group(_favourites, saved, _vm.CountText);
+        Group(_favourites, _vm.IsHistory ? [] : saved, _vm.CountText);
+        Group(_history, _vm.IsHistory ? saved : [], _vm.CountText);
 
         while (RowsHost.RowDefinitions.Count < heights.Count)
         {

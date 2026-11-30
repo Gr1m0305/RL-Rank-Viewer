@@ -59,7 +59,7 @@ public partial class SettingsWindow : Window
     }
 
     private string Target(Button button) =>
-        button == ToggleKeyField ? "toggle" : button == FavouritesKeyField ? "favourites" : "cycle";
+        button == ToggleKeyField ? "toggle" : button == FavouritesKeyField ? "favourites" : button == HistoryKeyField ? "history" : "cycle";
 
     private void OnShortcutClicked(object sender, RoutedEventArgs e)
     {

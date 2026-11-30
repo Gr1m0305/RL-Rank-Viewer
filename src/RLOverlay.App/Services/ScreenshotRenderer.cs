@@ -54,7 +54,10 @@ internal static class ScreenshotRenderer
         written.Add(RenderToPng(Preview(), Path.Combine(directory, "01_screen_layout.png")));
 
         // 12. The favourites screen (Ctrl+F), first of two pages.
-        written.Add(RenderToPng(FavouritesScreen(), Path.Combine(directory, "12_favourites.png")));
+        written.Add(RenderToPng(FavouritesScreen(history: false), Path.Combine(directory, "12_favourites.png")));
+
+        // 13. The history on the same screen (Ctrl+H).
+        written.Add(RenderToPng(FavouritesScreen(history: true), Path.Combine(directory, "13_history.png")));
 
         // 8 and 9. The settings window (first screen, and the whole scrolling page), with a stand-in host.
         RenderSettings(directory, written);
@@ -81,15 +84,15 @@ internal static class ScreenshotRenderer
         return OnBackdrop(panel);
     }
 
-    private static FrameworkElement FavouritesScreen()
+    private static FrameworkElement FavouritesScreen(bool history)
     {
         var since = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
         var players = Saved.Select((s, i) => new FavouritePlayer(s.Platform, s.Uid, s.Name, since.AddDays(-i))).ToList();
-        var vm = new PanelViewModel { IsFavourites = true, IsSample = true, FavouriteSource = () => players };
+        var vm = new PanelViewModel { IsFavourites = true, IsSample = true, FavouriteSource = () => players, HistorySource = () => players };
         vm.ApplySettings(new OverlaySettings().Normalize());
         vm.Playlist = Playlist.Doubles;
-        vm.ShowFavourites();
-        var panel = new TrackerPanelView(_ => { }, NullLogger.Instance, new SampleMarks(players.Select(p => p.Name).ToList())) { DataContext = vm };
+        vm.ShowFavourites(history);
+        var panel = new TrackerPanelView(_ => { }, NullLogger.Instance, new SampleMarks(history ? ["Turbo Toast"] : players.Select(p => p.Name).ToList())) { DataContext = vm };
         return OnBackdrop(panel);
     }
 

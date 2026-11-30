@@ -22,6 +22,9 @@ internal static class AppPaths
     /// <summary>The players saved with the star (see <see cref="RLOverlay.Core.Players.FavouritesStore"/>).</summary>
     public static string FavouritesFile => Path.Combine(Root, "favourites.json");
 
+    /// <summary>The last players shown in the lobby (see <see cref="HistoryService"/>).</summary>
+    public static string HistoryFile => Path.Combine(Root, "history.json");
+
     public static string LogsDir => Path.Combine(Root, "logs");
 
     /// <summary>Browser profile for the tracker.gg pages on the overlay screen (their cookies and cache).</summary>

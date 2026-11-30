@@ -49,11 +49,19 @@ public sealed partial class PanelViewModel : ObservableObject
     [ObservableProperty]
     private IReadOnlyList<string> _favouritesKeys = ["Ctrl", "F"];
 
+    [ObservableProperty]
+    private IReadOnlyList<string> _historyKeys = ["Ctrl", "H"];
+
+    /// <summary>Favourites screen: it lists the history (Ctrl+H) instead of the favourites.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavouritesHint), nameof(HistoryHint), nameof(ListsFavourites))]
+    private bool _isHistory;
+
     /// <summary>Favourites screen: the page shown, from 0.</summary>
     [ObservableProperty]
     private int _page;
 
-    /// <summary>Favourites screen: players per page (5, 10 or 20).</summary>
+    /// <summary>Favourites screen: players per page (5 or 10).</summary>
     [ObservableProperty]
     private int _perPage = FavouritePages.DefaultSize;
 
@@ -100,6 +108,9 @@ public sealed partial class PanelViewModel : ObservableObject
     /// <summary>Favourites screen: where the saved players come from (read again on every page change).</summary>
     public Func<IReadOnlyList<FavouritePlayer>>? FavouriteSource { get; init; }
 
+    /// <summary>Favourites screen: where the history comes from.</summary>
+    public Func<IReadOnlyList<FavouritePlayer>>? HistorySource { get; init; }
+
     /// <summary>Favourites screen: how many players are saved.</summary>
     public int FavouriteCount => _favourites.Count;
 
@@ -109,8 +120,14 @@ public sealed partial class PanelViewModel : ObservableObject
     // Favourites screen: what a pasted link did, in the footer until the page changes or the app clears it.
     private string? _notice;
 
+    /// <summary>The favourites screen, listing the favourites (its star and Paste link show).</summary>
+    public bool ListsFavourites => IsFavourites && !IsHistory;
+
     /// <summary>The label next to the favourites shortcut in the header.</summary>
-    public string FavouritesHint => IsFavourites ? "Close" : "Favourites";
+    public string FavouritesHint => ListsFavourites ? "Close" : "Favourites";
+
+    /// <summary>The label next to the history shortcut in the header.</summary>
+    public string HistoryHint => IsHistory ? "Close" : "History";
 
     /// <summary>The label next to the show / hide shortcut: on the favourites screen it goes to the lobby.</summary>
     public string ToggleHint => IsFavourites ? "Lobby" : "Hide";
@@ -168,6 +185,7 @@ public sealed partial class PanelViewModel : ObservableObject
         CycleKeys = HotkeyGesture.TryParse(settings.CycleHotkey, out var cycle) ? cycle.DisplayParts : ["Ctrl", "G"];
         ToggleKeys = HotkeyGesture.TryParse(settings.ToggleHotkey, out var toggle) ? toggle.DisplayParts : ["Ctrl", "R"];
         FavouritesKeys = HotkeyGesture.TryParse(settings.FavouritesHotkey, out var favourites) ? favourites.DisplayParts : ["Ctrl", "F"];
+        HistoryKeys = HotkeyGesture.TryParse(settings.HistoryHotkey, out var history) ? history.DisplayParts : ["Ctrl", "H"];
         var perPage = FavouritePages.NormalizeSize(settings.FavouritesPerPage);
         if (perPage != PerPage)
         {
@@ -230,9 +248,10 @@ public sealed partial class PanelViewModel : ObservableObject
 
     partial void OnShowSwitchedNoteChanged(bool value) => Refresh();
 
-    /// <summary>Favourites screen: opens on the first page with the list as it is now.</summary>
-    public void ShowFavourites()
+    /// <summary>Favourites screen: opens on the first page with the list (favourites or history) as it is now.</summary>
+    public void ShowFavourites(bool history = false)
     {
+        IsHistory = history;
         Page = 0;
         _notice = null;
         ReloadFavourites();
@@ -311,7 +330,7 @@ public sealed partial class PanelViewModel : ObservableObject
     /// </summary>
     private void ReloadFavourites()
     {
-        _favourites = FavouriteSource?.Invoke().ToList() ?? [];
+        _favourites = (IsHistory ? HistorySource : FavouriteSource)?.Invoke().ToList() ?? [];
         Refresh();
     }
 
@@ -375,10 +394,10 @@ public sealed partial class PanelViewModel : ObservableObject
         RosterRefreshed?.Invoke();
     }
 
-    /// <summary>The favourites screen: header, one page of players, the page buttons' text and state.</summary>
+    /// <summary>The favourites screen (or the history on it): header, one page of players, the page buttons' text and state.</summary>
     private void RefreshFavourites()
     {
-        Title = "Favourites";
+        Title = IsHistory ? "History" : "Favourites";
         Subtitle = $"{RowLabel} · tracker.gg";
         IsWaiting = false;
         var total = _favourites.Count;
@@ -391,7 +410,9 @@ public sealed partial class PanelViewModel : ObservableObject
         CountText = total == 0 ? "" : $"{first + 1}–{first + shown.Count} of {total}";
         CanGoBack = Page > 0;
         CanGoForward = Page < pages - 1;
-        FooterLeft = _notice ?? (total == 0
+        FooterLeft = _notice ?? (total == 0 && IsHistory
+            ? "No players yet · everyone from your lobbies is listed here"
+            : total == 0
             ? "No favourites yet · click the star next to a name in the lobby, or copy a tracker.gg profile link and click Paste link"
             : "Newest first · click a name for the full profile");
         FooterRight = "";
