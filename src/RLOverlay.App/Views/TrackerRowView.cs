@@ -83,9 +83,6 @@ internal sealed class TrackerRowView : Grid, IDisposable
     private static readonly TimeSpan TilesWait = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan FastPoll = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan SlowPoll = TimeSpan.FromSeconds(1.5);
-
-    /// <summary>A page still loading after this long lets the next one start too (it keeps loading).</summary>
-    private static readonly TimeSpan TurnTimeout = TimeSpan.FromSeconds(8);
     private static readonly Color DefaultBand = Color.FromRgb(0, 21, 56);
     private static readonly Brush StarHoverFill = Frozen(Color.FromArgb(0x40, 0xFF, 0xC9, 0x3C));
 
@@ -851,15 +848,11 @@ internal sealed class TrackerRowView : Grid, IDisposable
 
                 case TrackerCropStatus.NotFound:
                     _poll.Stop();
+                    _logger.LogInformation("Overlay: {Player} isn't on tracker.gg", Player.Name);
                     SetState(TrackerRowState.NotFound, "Not found on tracker.gg");
                     break;
 
                 default:
-                    if (_turn is not null && DateTime.UtcNow - _loadStarted > TurnTimeout)
-                    {
-                        ReleaseTurn(); // slow page: let the next one start as well
-                    }
-
                     if (State == TrackerRowState.Loading && DateTime.UtcNow - _loadStarted > ShowPageAfter)
                     {
                         // Something else is on the page (a browser check, a notice): show it so the user can see it.
