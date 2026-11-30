@@ -62,7 +62,7 @@ public sealed partial class SetupViewModel : ObservableObject
 
     /// <summary>
     /// What to start after a quiet update: the exe just installed, or, if setup failed before getting that far, the
-    /// one that was installed before (still in place: the exe is swapped in one move).
+    /// one that was installed before (still in place: a swap that fails is put back).
     /// </summary>
     public string? AppToStart =>
         _installedExe ?? (_existing?.ExePath is { } exe && File.Exists(exe) ? exe : null);

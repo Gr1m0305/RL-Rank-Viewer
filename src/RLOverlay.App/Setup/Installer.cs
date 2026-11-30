@@ -84,13 +84,17 @@ public sealed record UninstallResult(bool ExeRemovalScheduled, string? LeftBehin
 /// <summary>Install, update and uninstall. No UI; every location comes from <see cref="InstallLocations"/>.</summary>
 public sealed class Installer(InstallLocations locations, ILogger<Installer>? logger = null)
 {
+    /// <summary>An update keeps the exe it replaced under this ending until that can be deleted.</summary>
+    public const string OldSuffix = ".old";
+
     private const string LicenceResource = "RLOverlay.Licenses.Inter-OFL.txt";
 
     /// <summary>
     /// Files setup writes. The second (the rank icon README) came with versions that drew their own panel; setup and
-    /// uninstall still remove it from older installs.
+    /// uninstall still remove it from older installs. The third is an update's previous exe (see <see cref="Swap"/>).
     /// </summary>
-    private static readonly string[] OwnFiles = [Path.Combine("licenses", "Inter-OFL.txt"), Path.Combine("assets", "ranks", "README.md")];
+    private static readonly string[] OwnFiles =
+        [Path.Combine("licenses", "Inter-OFL.txt"), Path.Combine("assets", "ranks", "README.md"), InstallLocations.ExeName + OldSuffix];
     private static readonly string[] OwnDirs = [Path.Combine("assets", "ranks"), "assets", "licenses"];
 
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
@@ -135,7 +139,7 @@ public sealed class Installer(InstallLocations locations, ILogger<Installer>? lo
             File.Copy(sourceExe, temp, overwrite: true);
             try
             {
-                File.Move(temp, exe, overwrite: true);
+                Swap(temp, exe);
             }
             catch
             {
@@ -240,6 +244,45 @@ public sealed class Installer(InstallLocations locations, ILogger<Installer>? lo
         TryDelete(exe);
         TryDeleteEmptyDir(installDir);
         return new UninstallResult(false, Directory.Exists(installDir) ? installDir : null);
+    }
+
+    /// <summary>
+    /// Puts the new exe in place. The copy that just quit can hold its exe a little longer, and so can a virus scanner: a
+    /// held exe can't be overwritten but usually can be renamed, and one that can't even be renamed gets 10 s to come free.
+    /// </summary>
+    private static void Swap(string newExe, string exe)
+    {
+        var old = exe + OldSuffix;
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                if (File.Exists(exe))
+                {
+                    File.Move(exe, old, overwrite: true);
+                }
+
+                File.Move(newExe, exe);
+                break;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (waited.Elapsed > TimeSpan.FromSeconds(10))
+                {
+                    if (!File.Exists(exe) && File.Exists(old))
+                    {
+                        File.Move(old, exe);
+                    }
+
+                    throw;
+                }
+
+                Thread.Sleep(200);
+            }
+        }
+
+        TryDelete(old);
     }
 
     private StartupRegistration Startup(string exe) =>

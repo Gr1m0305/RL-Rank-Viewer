@@ -182,8 +182,17 @@ internal sealed class UpdateService : IDisposable
     /// </summary>
     public void InstallNow()
     {
-        if (_readyPath is not { } setup || !File.Exists(setup) || _installing)
+        if (_readyPath is not { } setup || _installing)
         {
+            return;
+        }
+
+        if (!File.Exists(setup))
+        {
+            // Cleaned up or quarantined meanwhile: download it again instead of doing nothing.
+            _readyPath = null;
+            _readyVersion = null;
+            _ = CheckAsync();
             return;
         }
 
@@ -272,6 +281,7 @@ internal sealed class UpdateService : IDisposable
                 }
             }
 
+            TryDelete(Environment.ProcessPath + Installer.OldSuffix); // the exe the update replaced
             if (Directory.Exists(AppPaths.UpdatesDir))
             {
                 foreach (var file in Directory.EnumerateFiles(AppPaths.UpdatesDir))
