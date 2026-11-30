@@ -25,13 +25,13 @@ public partial class App
         // single-instance mutex, so it can't reach a running copy) that quits by itself after a few seconds.
         Func<bool> closeRunning = sandbox is null ? () => InstanceSignals.CloseRunningApp(TimeSpan.FromSeconds(10)) : () => true;
         var dataDir = _args.DataDir is { } data ? $" --data-dir \"{Path.GetFullPath(data)}\"" : "";
-        void Start(string exe, bool skipUpdates) => Process.Start(new ProcessStartInfo(exe)
+        void Start(string exe, bool skipUpdates) => Installer.Retry(() => Process.Start(new ProcessStartInfo(exe)
         {
             UseShellExecute = true,
             WorkingDirectory = Path.GetDirectoryName(exe)!,
             Arguments = sandbox is null ? ((skipUpdates ? "--no-update-check" : "") + dataDir).TrimStart()
                 : $"--exit-after 8 --port 49999 --no-update-check{dataDir}",
-        })?.Dispose();
+        })?.Dispose());
         void Launch(string exe) => Start(exe, skipUpdates: false);
 
         // An update: the copy being replaced quits right after starting setup; wait until its exe is free.
@@ -61,7 +61,15 @@ public partial class App
             if (_args.LaunchWhenDone && !_args.Uninstall && vm.AppToStart is { } app)
             {
                 _log.LogInformation("Setup: starting {Exe}{Old}", app, ok ? "" : " (the copy that was there before)");
-                Start(app, skipUpdates: !ok);
+                try
+                {
+                    Start(app, skipUpdates: !ok);
+                }
+                catch (Exception ex)
+                {
+                    // Setup has no window here: without this it would never end.
+                    _log.LogError(ex, "Setup: couldn't start {Exe}", app);
+                }
             }
 
             Shutdown(ok ? 0 : 1);

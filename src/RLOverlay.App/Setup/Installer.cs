@@ -1,4 +1,5 @@
 using System.IO;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -253,10 +254,9 @@ public sealed class Installer(InstallLocations locations, ILogger<Installer>? lo
     private static void Swap(string newExe, string exe)
     {
         var old = exe + OldSuffix;
-        var waited = Stopwatch.StartNew();
-        while (true)
+        try
         {
-            try
+            Retry(() =>
             {
                 if (File.Exists(exe))
                 {
@@ -264,25 +264,38 @@ public sealed class Installer(InstallLocations locations, ILogger<Installer>? lo
                 }
 
                 File.Move(newExe, exe);
-                break;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            });
+        }
+        catch
+        {
+            if (!File.Exists(exe) && File.Exists(old))
             {
-                if (waited.Elapsed > TimeSpan.FromSeconds(10))
-                {
-                    if (!File.Exists(exe) && File.Exists(old))
-                    {
-                        File.Move(old, exe);
-                    }
-
-                    throw;
-                }
-
-                Thread.Sleep(200);
+                File.Move(old, exe);
             }
+
+            throw;
         }
 
         TryDelete(old);
+    }
+
+    /// <summary>Tries again for up to 10 s while another program (a virus scanner, say) has the file open.</summary>
+    public static void Retry(Action action)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception
+                && waited.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(200);
+            }
+        }
     }
 
     private StartupRegistration Startup(string exe) =>
