@@ -293,6 +293,7 @@ public partial class App : Application
         };
         _coordinator.PlayerSeen += favourites.Seen;
         _coordinator.PlayerJoined += history.Add;
+        _coordinator.PlayerSeen += history.Seen;
         _panel.IsSample = _args.Demo;
 
         _hotkeys = new HotkeyManager(_window.Source!, LoggerFactory.CreateLogger<HotkeyManager>());
@@ -321,6 +322,9 @@ public partial class App : Application
                 break;
             case OverlayHotkey.History:
                 _coordinator?.ToggleHistory();
+                break;
+            case OverlayHotkey.Refresh:
+                (_window?.FavouritesOn == true ? _favouritesView : _panelView)?.RefreshAll();
                 break;
         }
     }

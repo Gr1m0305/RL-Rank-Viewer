@@ -144,7 +144,7 @@
                     <!-- Loads every player's tracker.gg page again. A press on it is a click, not the start of a drag. -->
                     <Button x:Name="RefreshButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"
                             Focusable="False" Cursor="Hand" IsEnabled="False"
-                            ToolTip="Load every player's tracker.gg page again" AutomationProperties.Name="Refresh"
+                            ToolTip="Load every player's tracker.gg page again (Ctrl+N)" AutomationProperties.Name="Refresh"
                             ov:OverlayHit.IsInteractive="True" ov:OverlayHit.IsHovered="False" Click="OnRefreshClick">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">

@@ -13,6 +13,7 @@ public enum OverlayHotkey
     CyclePlaylist = 0xB002,
     Favourites = 0xB003,
     History = 0xB004,
+    Refresh = 0xB005,
 }
 
 /// <summary>
@@ -38,6 +39,9 @@ internal sealed class HotkeyManager : IDisposable
 
     public bool IsActive => _active;
 
+    /// <summary>Refresh's shortcut. Fixed (not in Settings), so the other shortcuts can't take it.</summary>
+    public static HotkeyGesture RefreshGesture { get; } = new(HotkeyModifiers.Control, "N");
+
     /// <summary>Bindings that could not be registered (taken by another app or invalid), for the settings UI.</summary>
     public IReadOnlyList<string> Failures { get; private set; } = [];
 
@@ -49,6 +53,7 @@ internal sealed class HotkeyManager : IDisposable
         _bindings[OverlayHotkey.CyclePlaylist] = cycle;
         _bindings[OverlayHotkey.Favourites] = favourites;
         _bindings[OverlayHotkey.History] = history;
+        _bindings[OverlayHotkey.Refresh] = RefreshGesture;
         SetActive(wasActive);
     }
 

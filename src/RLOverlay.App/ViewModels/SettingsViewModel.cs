@@ -405,6 +405,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             return "The shortcuts must all be different.";
         }
 
+        if (new[] { toggle, cycle, favourites, history }.Contains(Overlay.HotkeyManager.RefreshGesture))
+        {
+            return $"{Overlay.HotkeyManager.RefreshGesture} is Refresh's shortcut.";
+        }
+
         var port = PortText.Trim();
         if (port.Length > 0 && !(int.TryParse(port, NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) && p is > 0 and <= 65535))
         {

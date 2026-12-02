@@ -306,6 +306,11 @@ internal sealed class OverlayCoordinator : IDisposable
                     break;
 
                 case PlayerChangedEffect changed:
+                    if (changed.Before.Name != changed.After.Name)
+                    {
+                        _logger.LogInformation("Lobby: {Before} is now {After}", changed.Before.Name, changed.After.Name);
+                    }
+
                     _vm.AddOrUpdate(changed.After);
                     Seen(changed.After);
                     break;

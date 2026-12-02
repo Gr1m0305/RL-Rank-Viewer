@@ -20,11 +20,23 @@ internal sealed class HistoryService(FavouritesStore store, ILogger<HistoryServi
     /// <summary>A player joined the lobby. Those without a tracker.gg profile (bots, split-screen guests) aren't kept.</summary>
     public void Add(LobbyPlayer player)
     {
-        if (!_list.MoveToTop(player.Id, DateTime.UtcNow, MaxPlayers))
+        if (_list.MoveToTop(player.Id, DateTime.UtcNow, MaxPlayers))
         {
-            return;
+            Save();
         }
+    }
 
+    /// <summary>A player in the lobby now has another name (one the game first showed censored, say): kept under it.</summary>
+    public void Seen(LobbyPlayer player)
+    {
+        if (_list.Rename(player.Id))
+        {
+            Save();
+        }
+    }
+
+    private void Save()
+    {
         try
         {
             store.Save(_list);

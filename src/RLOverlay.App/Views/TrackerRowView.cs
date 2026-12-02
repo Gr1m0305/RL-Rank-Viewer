@@ -94,7 +94,6 @@ internal sealed class TrackerRowView : Grid, IDisposable
     private readonly bool _canMark;
     private bool _isFavourite;
     private readonly ILogger _logger;
-    private readonly string? _url;
     private readonly bool _sample;
     private readonly Border _nameHit;
     private readonly TextBlock _name;
@@ -157,7 +156,6 @@ internal sealed class TrackerRowView : Grid, IDisposable
         _environment = environment;
         _openProfile = openProfile;
         _logger = logger;
-        _url = sample ? null : TrackerUrls.Profile(player.Id);
 
         Margin = new Thickness(0, 0, 0, 6);
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(InfoWidth) });
@@ -267,7 +265,7 @@ internal sealed class TrackerRowView : Grid, IDisposable
         };
         noteLine.Children.Add(_note);
 
-        if (_url is not null)
+        if (ProfileUrl is not null)
         {
             // The overlay is click-through except over elements marked interactive (see ClickThroughController).
             OverlayHit.SetIsInteractive(_nameHit, true);
@@ -326,7 +324,7 @@ internal sealed class TrackerRowView : Grid, IDisposable
         {
             SetState(TrackerRowState.Sample, SampleText());
         }
-        else if (_url is null)
+        else if (ProfileUrl is null)
         {
             SetState(TrackerRowState.NoProfile, NoProfileText(player.Id));
         }
@@ -340,8 +338,13 @@ internal sealed class TrackerRowView : Grid, IDisposable
 
     public TrackerRowState State { get; private set; }
 
+    /// <summary>
+    /// Built from the latest name on every use: a name the game first showed censored can come through in full later.
+    /// </summary>
+    private string? ProfileUrl => _sample ? null : TrackerUrls.Profile(Player.Id);
+
     /// <summary>False for bots, split-screen guests and Preview samples: no tracker.gg page to load.</summary>
-    public bool HasProfile => _url is not null;
+    public bool HasProfile => ProfileUrl is not null;
 
     /// <summary>Width of the shown row (panel units), or null while no row is shown.</summary>
     public double? CropWidth => State switch
@@ -455,7 +458,7 @@ internal sealed class TrackerRowView : Grid, IDisposable
     /// <summary>Starts loading the page (once; later calls do nothing).</summary>
     public async Task StartAsync()
     {
-        if (_url is null || _web is not null || _disposed || _starting)
+        if (ProfileUrl is null || _web is not null || _disposed || _starting)
         {
             return;
         }
@@ -746,7 +749,7 @@ internal sealed class TrackerRowView : Grid, IDisposable
 
     private void Navigate()
     {
-        if (_web?.CoreWebView2 is not { } core || _url is null)
+        if (_web?.CoreWebView2 is not { } core || ProfileUrl is not { } url)
         {
             return;
         }
@@ -757,8 +760,8 @@ internal sealed class TrackerRowView : Grid, IDisposable
         LoadedAt = DateTime.UtcNow;
         Outdated = false;
         SetState(TrackerRowState.Loading, "Loading tracker.gg…");
-        _logger.LogInformation("Overlay: loading {Url}", _url);
-        core.Navigate(_url);
+        _logger.LogInformation("Overlay: loading {Url}", url);
+        core.Navigate(url);
         _poll.Interval = FastPoll;
         _poll.Start();
     }
@@ -1109,10 +1112,10 @@ internal sealed class TrackerRowView : Grid, IDisposable
 
     private void OnNameClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (_url is not null)
+        if (ProfileUrl is { } url)
         {
             e.Handled = true;
-            _openProfile(_url);
+            _openProfile(url);
         }
     }
 
@@ -1136,7 +1139,7 @@ internal sealed class TrackerRowView : Grid, IDisposable
         _poll.Stop();
         _life.Cancel();
         ReleaseTurn();
-        if (_url is not null)
+        if (ProfileUrl is not null)
         {
             DependencyPropertyDescriptor.FromProperty(OverlayHit.IsHoveredProperty, typeof(Border)).RemoveValueChanged(_nameHit, OnNameHover);
         }

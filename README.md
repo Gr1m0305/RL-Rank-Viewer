@@ -27,7 +27,7 @@ tracker.gg page. The repository holds no screenshots of tracker.gg pages because
 | Click a name | Opens that player's tracker.gg profile in your browser |
 | Click the star by a name | Saves that player as a favourite (gold star); click again to remove them. A tracker.gg profile link adds someone too (see [Favourites](#favourites)) |
 | Drag the header | Moves the panel anywhere on its screen (the dotted grip on the right shows where to grab) |
-| *Refresh* (header) | Loads every player's tracker.gg page again, for example when ranks moved since the pages loaded |
+| *Refresh* (header) or `Ctrl+N` | Loads every player's tracker.gg page again, for example when ranks moved since the pages loaded, or under a player's real name when the game showed it censored at first |
 | Drag a corner | Resizes the panel, from 75 % to 150 % (blue brackets show the corners when the pointer is over them) |
 
 The shortcuts can be changed in Settings and only work while Rocket League is the window in front. The shortcut
